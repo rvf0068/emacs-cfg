@@ -310,6 +310,12 @@ The =C-c a d= dashboard combines a seven-day agenda with open TODOs across confi
   (if (rvf/notes-directory-ready-p)
       (rvf/set-gtd)
     (display-warning 'rvf-personal "Skipping Inbox setup: notes directory unavailable" :warning))
+  ;; Keep recurring activity habits in the agenda without changing Inbox capture.
+  (when (rvf/notes-directory-ready-p)
+    (let ((habit-file (expand-file-name "research-activity-habits.org"
+                                        my-notes-directory)))
+      (when (file-exists-p habit-file)
+        (add-to-list 'org-agenda-files habit-file))))
   ;; A compact review view: scheduled work for the next week and open TODOs
   ;; across the configured agenda files.
   (setq org-agenda-custom-commands
@@ -357,6 +363,45 @@ The =C-c a d= dashboard combines a seven-day agenda with open TODOs across confi
 (with-eval-after-load 'org
   (require 'ox-beamer))
 #+end_src
+
+*** Org Habit display
+
+Habit graphs overwrite text at their configured column, so the agenda uses short habit titles, a later graph column, a compact 20-day window, and a muted palette that adapts to the current frame's light or dark background.
+
+#+begin_src emacs-lisp
+;; Keep habit graphs clear of task text and use a restrained, theme-aware palette.
+(with-eval-after-load 'org-habit
+  (setq org-habit-graph-column 68
+        org-habit-preceding-days 14
+        org-habit-following-days 5
+        org-habit-show-habits-only-for-today t)
+  (let* ((dark-p (eq (frame-parameter nil 'background-mode) 'dark))
+         (palette
+          (if dark-p
+              '((org-habit-clear-face "#cbd5e1" "#334155")
+                (org-habit-clear-future-face "#94a3b8" "#1e293b")
+                (org-habit-ready-face "#bbf7d0" "#14532d")
+                (org-habit-ready-future-face "#86efac" "#052e16")
+                (org-habit-alert-face "#fde68a" "#713f12")
+                (org-habit-alert-future-face "#fcd34d" "#422006")
+                (org-habit-overdue-face "#fecaca" "#7f1d1d")
+                (org-habit-overdue-future-face "#fca5a5" "#450a0a"))
+            '((org-habit-clear-face "#52616f" "#e8edf2")
+              (org-habit-clear-future-face "#64748b" "#f3f5f7")
+              (org-habit-ready-face "#28624b" "#d9f0e3")
+              (org-habit-ready-future-face "#47745c" "#edf7f0")
+              (org-habit-alert-face "#7c5a16" "#f8e9bd")
+              (org-habit-alert-future-face "#92752d" "#fcf5e4")
+              (org-habit-overdue-face "#8b4543" "#f4d8d7")
+              (org-habit-overdue-future-face "#9b6260" "#faeceb")))))
+    (dolist (entry palette)
+      (set-face-attribute (nth 0 entry) nil
+                          :foreground (nth 1 entry)
+                          :background (nth 2 entry)
+                          :weight 'normal
+                          :box nil))))
+#+end_src
+
 
 *** LaTeX previews
 
