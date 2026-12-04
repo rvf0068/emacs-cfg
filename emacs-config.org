@@ -57,7 +57,7 @@ Loads an optional =personal.org= file for private configuration (paths, model se
 
 ** General Emacs Settings
 
-Core settings for Emacs behavior, keybindings, and hooks for fundamental modes.
+Core settings for Emacs behavior, keybindings, and hooks for fundamental modes. Images retain their native pixel size by default instead of being automatically enlarged according to display resolution; explicit image sizing remains available.
 
 #+begin_src emacs-lisp
 (use-package emacs
@@ -79,6 +79,8 @@ Core settings for Emacs behavior, keybindings, and hooks for fundamental modes.
   (text-mode . abbrev-mode)
   (text-mode . flyspell-mode)
   :init
+  ;; Avoid automatic DPI-based enlargement of images in all buffers.
+  (setq image-scaling-factor 1)
   (global-visual-line-mode)
   (recentf-mode))
 #+end_src
