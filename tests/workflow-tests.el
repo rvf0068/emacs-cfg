@@ -130,6 +130,70 @@
       (when-let* ((buffer (get-file-buffer file))) (kill-buffer buffer))
       (delete-file file))))
 
+(ert-deftest rvf/workflow-latex-tikz-snippet-exports ()
+  (require 'yasnippet)
+  (require 'ox-html)
+  (require 'ox-beamer)
+  (let ((directory (make-temp-file "rvf-tikz-snippet-" t))
+        (org-confirm-babel-evaluate nil)
+        (org-export-use-babel t)
+        (yas-indent-line 'fixed))
+    (unwind-protect
+        (let ((default-directory (file-name-as-directory directory)))
+          (yas-load-directory (expand-file-name "snippets" user-emacs-directory))
+          (with-temp-buffer
+            (org-mode)
+            (when (bound-and-true-p org-latex-preview-mode)
+              (org-latex-preview-mode -1))
+            (yas-minor-mode 1)
+            (insert "#+latex_header: \\usepackage{tikz}\n\n")
+            (insert "tikz")
+            (should (yas-expand))
+            (delete-char 5)
+            (insert "triangle")
+            (yas-next-field-or-maybe-expand)
+            (delete-char 6)
+            (insert "A triangle")
+            (yas-next-field-or-maybe-expand)
+            (insert "\\begin{tikzpicture}\n"
+                    "\\draw (0,0) -- (1,0) -- (0,1) -- cycle;\n"
+                    "\\end{tikzpicture}")
+            (yas-exit-all-snippets)
+            (goto-char (point-max))
+            (insert "\n\nSee [[fig:triangle]].\n")
+            (cl-letf (((symbol-function 'by-backend)
+                       (lambda (&rest _) (error "Unexpected by-backend use"))))
+              (let ((org-export-current-backend nil))
+                (makunbound 'org-export-current-backend)
+                (org-babel-goto-named-src-block "triangle")
+                (org-babel-execute-src-block)
+                (should (file-regular-p "triangle.png")))
+              (dolist (backend '(latex beamer))
+                (let* ((output (org-export-as backend))
+                       (source (format "%s.tex" backend)))
+                  (should (string-search "\\input{triangle.tikz}" output))
+                  (should (string-search "A triangle" output))
+                  (should (string-search "See \\ref{" output))
+                  (should-not (string-search "label:triangle" output))
+                  (with-temp-file source (insert output))
+                  (with-temp-buffer
+                    (should (zerop (call-process
+                                    "pdflatex" nil t nil
+                                    "-interaction=nonstopmode" "-halt-on-error"
+                                    source))))))
+              (should (file-regular-p "triangle.tikz"))
+              (let ((html (org-export-as 'html)))
+                (should (string-search "src=\"triangle.png\"" html))
+                (should (string-search "A triangle" html))
+                (should (string-match-p "See <a href=\"#" html)))
+              (with-temp-buffer
+                (set-buffer-multibyte nil)
+                (insert-file-contents-literally "triangle.png")
+                (should (> (buffer-size) 8))
+                (should (equal (buffer-substring-no-properties 1 9)
+                               (unibyte-string 137 80 78 71 13 10 26 10)))))))
+      (delete-directory directory t))))
+
 
 (defun rvf/test-preview-overlay ()
   "Return the single preview overlay in the current fixture."

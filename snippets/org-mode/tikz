@@ -1,0 +1,15 @@
+# -*- mode: snippet -*-
+# name: TikZ figure
+# key: tikz
+# --
+#+name: ${1:graph}
+#+header: :file (if (and (boundp 'org-export-current-backend) (org-export-derived-backend-p org-export-current-backend 'latex)) "$1.tikz" "$1.png")
+#+header: :headers '("\\\\usepackage{tikz}") :exports results :results file link replace :cache no
+#+begin_src latex
+$0
+#+end_src
+
+#+attr_html: :width 400 :alt $1 :align center
+#+caption: ${2:Figure}
+#+name: fig:$1
+#+results: $1

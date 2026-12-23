@@ -12,7 +12,8 @@
         (org-link-search-must-match-exact-headline t)
         (org-export-use-babel nil))
     (yas-load-directory (expand-file-name "snippets" user-emacs-directory))
-    (dolist (case '(("cor" "cor:" "corollary")
+    (dolist (case '(("ali" "eq:" "align")
+                    ("cor" "cor:" "corollary")
                     ("def" "def:" "definition")
                     ("equ" "eq:" "equation")
                     ("exa" "exa:" "exampleblock")
@@ -30,7 +31,8 @@
                  (environment (nth 2 case))
                  (label (concat prefix "sample"))
                  (prompts 0)
-                 (body (if (equal key "equ") "x=y" "Mathematical text.")))
+                 (body (if (member key '("ali" "equ"))
+                           "x=y" "Mathematical text.")))
             (insert key)
             ;; Stub only the user input.  Exercise the real uniqueness
             ;; helper, snippet lookup, evaluation, and expansion.
@@ -58,7 +60,7 @@
               (let* ((org-latex-prefer-user-labels prefer)
                      (latex (org-export-as 'latex nil nil t))
                      (reference-command
-                      (if (equal key "equ") "\\eqref{" "\\ref{"))
+                      (if (member key '("ali" "equ")) "\\eqref{" "\\ref{"))
                      (label-pattern
                       (concat (regexp-quote "\\label{") "\\([^}]+\\)}")))
                 (should (string-search (concat "\\begin{" environment "}") latex))

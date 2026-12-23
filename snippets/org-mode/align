@@ -1,0 +1,11 @@
+# -*- mode: snippet -*-
+# name: align
+# key: ali
+# expand-env: ((yas-wrap-around-region t))
+# condition: (not (org-table-p))
+# group: theorems
+# --
+#+name: eq:`(my/org-snippet-get-unique-label "eq:")`
+\begin{align}
+$0
+\end{align}

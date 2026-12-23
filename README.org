@@ -12,6 +12,72 @@ Beyond LaTeX, the setup also includes *YASnippet* for powerful, time-saving code
 
 For a new installation, clone this repository into an empty =~/.emacs.d= directory (or use a separate Emacs configuration directory). Back up an existing installation first; do not overwrite its private files. The next startup bootstraps straight.el, installs packages and tangles =emacs-config.org=. See the dependency diagnostics below and adapt =personal.example.org= for your machine.
 
+* Org snippets
+
+YASnippet is enabled globally. In an Org buffer, type a key and use
+=TAB= to expand it; move through fields with =TAB=. The mathematical
+snippets can also be inserted with the indicated =F6= bindings. They
+prompt for a unique label and insert a single =#+name:=; existing
+documents using =#+label:= remain supported.
+
+| Key    | Binding | Inserts                              |
+|--------+---------+--------------------------------------|
+| =thm=  | =F6 t=  | Theorem                              |
+| =def=  | =F6 d=  | Definition                           |
+| =lem=  | =F6 l=  | Lemma                                |
+| =cor=  | =F6 c=  | Corollary                            |
+| =pro=  | =F6 p=  | Proposition                          |
+| =pf=   | =F6 f=  | Proof                                |
+| =exa=  | =F6 x=  | Example                              |
+| =rem=  | =F6 r=  | Remark                               |
+| =equ=  | =F6 e=  | Numbered equation                    |
+| =ali=  |         | Numbered LaTeX align environment     |
+| =col=  |         | Two Beamer columns                   |
+| =lhe=  |         | LaTeX header, defaulting to a package |
+| =<p=   |         | Python source block                  |
+| =<j=   |         | Jupyter Python source block          |
+| =<g=   |         | Jupyter GAP source block             |
+| =mpl=  |         | Matplotlib figure source block       |
+| =tikz= |         | TikZ figure source block             |
+
+Use =ali= for an align environment with the same =eq:= label prefix
+and uniqueness check as =equ=. References such as =[[eq:example]]=
+use the existing equation-reference export support. The =col= snippet
+inserts two level-three Beamer column headings; adjust their levels and
+=BEAMER_col= widths to fit the surrounding frame.
+
+=<p= uses Org's Python Babel backend; =<j= and =<g= require Jupyter
+and the corresponding installed kernels. The =mpl= snippet is unchanged:
+it assumes =plt= is already defined, for example in a Python session
+that imported =matplotlib.pyplot as plt=. Its output is a temporary
+file, so copy the image to a persistent location if it must remain
+available after Emacs exits.
+
+** TikZ figures
+
+Expand =tikz=, enter a unique, filename-safe figure name and a caption,
+then insert the complete TikZ code, including =\begin{tikzpicture}=
+and =\end{tikzpicture}=. The snippet uses the name for its Babel block
+and generated files, and =fig:NAME= for the figure; refer to the
+latter with =[[fig:NAME]]=.
+
+Put =#+latex_header: \usepackage{tikz}= in the document preamble.
+The source block also supplies TikZ to Babel's image renderer. Add any
+additional TikZ libraries or packages required by the figure to both
+the document preamble and the block's Babel headers as appropriate.
+LaTeX and Beamer exports generate and input =NAME.tikz=, preserving
+the code; HTML export and ordinary interactive evaluation generate
+=NAME.png=. These files are written beside the document, so use distinct
+names and retain or regenerate the appropriate file when sharing the
+export. Other backends use PNG.
+
+The document does not require the configuration's =by-backend= macro,
+but does require Org Babel's LaTeX backend, a TeX installation with
+TikZ, and PNG rendering tools. Export must allow Babel evaluation;
+with =:eval never-export= or Babel disabled, generate the required
+backend-specific result separately first. Babel executes code, so
+evaluate only documents you trust.
+
 * Private and machine-specific settings
 
 The public configuration can start without =personal.org=. It creates
