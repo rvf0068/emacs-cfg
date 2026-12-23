@@ -73,7 +73,7 @@ export. Other backends use PNG.
 
 The document does not require the configuration's =by-backend= macro,
 but does require Org Babel's LaTeX backend, a TeX installation with
-TikZ, and PNG rendering tools. Export must allow Babel evaluation;
+TikZ, and =dvipng= for PNG rendering. Export must allow Babel evaluation;
 with =:eval never-export= or Babel disabled, generate the required
 backend-specific result separately first. Babel executes code, so
 evaluate only documents you trust.
@@ -666,7 +666,7 @@ Python dependencies through a test-only .pth file, without downloading
 another copy of them.
 The graphical tests require graphical Emacs with SVG and dynamic module support,
 xvfb-run, xauth, GNU timeout, TeX Live (including lxfonts, AMS packages and
-mylatexformat), latexmk, biber, dvisvgm, and Python with Jupyter, IPykernel, NumPy, NetworkX
+mylatexformat), latexmk, biber, dvipng, dvisvgm, and Python with Jupyter, IPykernel, NumPy, NetworkX
 and Matplotlib on PATH. PDF Tools and ZeroMQ need their native dependencies, including a working
 C toolchain and Autotools (autoconf, automake, libtool) for ZeroMQ's
 source-build fallback. The CI image supplies these.

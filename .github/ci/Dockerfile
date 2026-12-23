@@ -10,7 +10,7 @@ RUN apt-get update \
        autoconf automake libtool \
        libpoppler-glib-dev libpng-dev zlib1g-dev elpa-pdf-tools-server \
        texlive-latex-base texlive-latex-extra texlive-fonts-recommended \
-       texlive-fonts-extra texlive-science dvisvgm latexmk biber \
+       texlive-fonts-extra texlive-science dvipng dvisvgm latexmk biber \
        aspell-en ripgrep \
     && rm -rf /var/lib/apt/lists/*
 
@@ -24,6 +24,7 @@ ENV RVF_EPDFINFO=/usr/bin/epdfinfo
 RUN emacs --version \
     && kpsewhich lxfonts.sty \
     && kpsewhich mylatexformat.ltx \
+    && command -v dvipng \
     && test -x "$RVF_EPDFINFO" \
     && jupyter --version \
     && jupyter-kernelspec --version

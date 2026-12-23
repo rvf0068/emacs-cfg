@@ -4,7 +4,7 @@ rvf_check_dependencies() {
     local mode="$1" requested_emacs="$2" failed=0 cmd package version
     local -a commands=(git timeout rg)
     if [[ "$mode" != unit ]]; then
-        commands+=(xvfb-run Xvfb xauth latex pdflatex latexmk biber dvisvgm kpsewhich python jupyter)
+        commands+=(xvfb-run Xvfb xauth latex pdflatex latexmk biber dvipng dvisvgm kpsewhich python jupyter)
     fi
     for cmd in "$requested_emacs" "${commands[@]}"; do
         if command -v -- "$cmd" >/dev/null 2>&1; then
