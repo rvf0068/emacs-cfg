@@ -1,6 +1,7 @@
 #+title: Mathematical Org-Mode
 #+AUTHOR: author
 #+date: 2025-10-21
+#+bibliography: sample.bib
 
 #+latex_header: \usepackage{amsmath}
 #+latex_header: \usepackage{amsthm}
@@ -63,7 +64,7 @@ In a group \((G, *)\), the identity element is unique, and for each element \(a 
 The identity element is unique. Assume \(e\) and \(e'\) are both identity elements in \(G\).
 Since \(e\) is an identity element, \(e * e' = e'\).
 Since \(e'\) is an identity element, \(e * e' = e\).
-Thus, \(e = e'\), proving the identity element is unique. The full proof is detailed in our Org Roam Note: [[roam:some-math-note]].
+Thus, \(e = e'\), proving the identity element is unique.
 #+end_proof
 
 * Corollaries and Lemmas
@@ -86,7 +87,7 @@ If \(a, b, c\) are elements of a group \(G\) such that \(a*b = a*c\), then \(b=c
 
 The *left cancellation law* (see Lemma [[lem:cancellation-law]]) is crucial for proving the uniqueness property (discussed in Theorem [[thm:identity-and-inverse-uniqueness]]). We also saw the Definition [[def:group-axioms]] of a group, which is a key concept.
 
-To display an equation block, we use the LaTeX export block.
+Use the =equ= snippet or =F6 e= to insert a named equation.
 
 #+name: eq:first
 \begin{equation}
@@ -100,14 +101,14 @@ a=b
 
 #+name: eq:orbit-stabilizer
 \begin{equation}
-G/H=G_{x}
+|\operatorname{Orb}(x)|=[G:\operatorname{Stab}(x)]
 \end{equation}
 
-The formula \(\mathrm{Orb}(x) \times \mathrm{Stab}(x) \simeq G\). Equation [[eq:orbit-stabilizer]] relates the Orbit and Stabilizer of an element \(x\).
+For a finite group \(G\) acting on a set, Equation [[eq:orbit-stabilizer]] relates the orbit and stabilizer of an element \(x\).
 
 #+name: thm:yoneda
 #+begin_theorem
-Any representable functor is nice.
+For a locally small category \(\mathcal{C}\), an object \(C\), and a functor \(F:\mathcal{C}\to\mathbf{Set}\), the Yoneda lemma gives \(\operatorname{Nat}(\operatorname{Hom}(C,-),F)\cong F(C)\).
 #+end_theorem
 
 We will use next Theorem [[thm:yoneda]]. We reference Lemma [[lem:cancellation-law]] again.
@@ -116,12 +117,12 @@ We want to insert a new theorem with =F6 t=:
 
 #+name: thm:new
 #+begin_theorem
-A new theorem.
+A theorem statement goes here.
 #+end_theorem
 
 #+name: def:group
 #+begin_definition
-New definition.
+A definition goes here.
 #+end_definition
 
 #+name: eq:newest
@@ -131,7 +132,7 @@ New definition.
 
 We reference Theorem [[thm:new]].
 
-A book reference: [cite:@1967-quillen-homotopical-algebra]
+An example citation using the included bibliography: [cite:@1967-quillen-homotopical-algebra].
 
 * Bibliography
 

@@ -666,7 +666,7 @@ Python dependencies through a test-only .pth file, without downloading
 another copy of them.
 The graphical tests require graphical Emacs with SVG and dynamic module support,
 xvfb-run, xauth, GNU timeout, TeX Live (including lxfonts, AMS packages and
-mylatexformat), dvisvgm, and Python with Jupyter, IPykernel, NumPy, NetworkX
+mylatexformat), latexmk, biber, dvisvgm, and Python with Jupyter, IPykernel, NumPy, NetworkX
 and Matplotlib on PATH. PDF Tools and ZeroMQ need their native dependencies, including a working
 C toolchain and Autotools (autoconf, automake, libtool) for ZeroMQ's
 source-build fallback. The CI image supplies these.

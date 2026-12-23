@@ -194,6 +194,55 @@
                                (unibyte-string 137 80 78 71 13 10 26 10)))))))
       (delete-directory directory t))))
 
+(ert-deftest rvf/workflow-latex-sample-documents ()
+  (require 'ox-html)
+  (require 'ox-latex)
+  (let ((directory (make-temp-file "rvf-sample-export-" t))
+        (org-export-use-babel t)
+        (org-export-with-broken-links nil)
+        (org-confirm-babel-evaluate
+         (lambda (&rest _) (error "Sample code must not execute during export"))))
+    (unwind-protect
+        (let ((default-directory (file-name-as-directory directory)))
+          (dolist (name '("sample.org" "sample2.org" "sample.bib"))
+            (copy-file (expand-file-name (concat "samples/" name)
+                                         user-emacs-directory)
+                       name))
+          (dolist (name '("sample" "sample2"))
+            (let* ((file (concat name ".org"))
+                   (tex (concat name ".tex"))
+                   (html (concat name ".html"))
+                   (pdf (concat name ".pdf"))
+                   (buffer (find-file-noselect file)))
+              (unwind-protect
+                  (with-current-buffer buffer
+                    (when (bound-and-true-p org-latex-preview-mode)
+                      (org-latex-preview-mode -1))
+                    (org-export-to-file 'html html)
+                    (org-export-to-file 'latex tex)
+                    (should (file-regular-p html))
+                    (with-temp-buffer
+                      (should (zerop (call-process
+                                      "latexmk" nil t nil "-pdf"
+                                      "-interaction=nonstopmode"
+                                      "-halt-on-error" tex))))
+                    (should (file-regular-p pdf))
+                    (with-temp-buffer
+                      (insert-file-contents (concat name ".bbl"))
+                      (should (string-search "Quillen" (buffer-string))))
+                    (when (equal name "sample2")
+                      (should-not (file-exists-p "sample2_plot.png"))
+                      (let ((org-confirm-babel-evaluate nil))
+                        (org-babel-goto-named-src-block "matplotlib-figure")
+                        (org-babel-execute-src-block))
+                      (should (file-regular-p "sample2_plot.png"))
+                      (should (> (file-attribute-size
+                                  (file-attributes "sample2_plot.png"))
+                                 0))))
+                (with-current-buffer buffer (set-buffer-modified-p nil))
+                (kill-buffer buffer)))))
+      (delete-directory directory t))))
+
 
 (defun rvf/test-preview-overlay ()
   "Return the single preview overlay in the current fixture."
