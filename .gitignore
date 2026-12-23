@@ -5,6 +5,8 @@
 /ido.last
 /personal.*
 !/personal.example.org
+/abbrev_defs
+/.github/copilot-instructions.md
 /local-data/
 /recentf
 straight/*
@@ -30,6 +32,13 @@ straight/versions/*
 /.cache/
 /session.*
 /Makefile.local
+
+# Local one-off Org migration scripts and their Python cache.
+/fix-legacy-cites.py
+/fix-orgref-links.py
+/join-org-paragraphs.py
+/makeover-org.py
+/__pycache__/
 
 # Outputs generated from the sample documents.
 /samples/sample.aux
