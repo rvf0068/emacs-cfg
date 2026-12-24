@@ -60,6 +60,14 @@ if [[ -z "$pin" ]]; then
     echo "ERROR: straight.el pin not found in straight/versions/default.el" >&2
     exit 1
 fi
+# Exercise the same fresh, pinned bootstrap used by init.el, even with a cache.
+"$emacs" -Q --batch -L "$RVF_TEST_DIR/lisp" -l bootstrap-straight \
+    --eval "(setq user-emacs-directory (file-name-as-directory (getenv \"RVF_TEST_DIR\")))" \
+    --eval '(rvf/bootstrap-straight)'
+if [[ "$(git -C "$RVF_TEST_DIR/straight/repos/straight.el" rev-parse HEAD)" != "$pin" ]]; then
+    echo "ERROR: straight.el bootstrap did not check out the locked revision" >&2
+    exit 1
+fi
 # Opt-in source cache, only used by CI; local runs still clone from scratch.
 # This runs before any package is loaded or built.
 if [[ -n "${RVF_TEST_REPOS_CACHE:-}" ]]; then
@@ -67,10 +75,6 @@ if [[ -n "${RVF_TEST_REPOS_CACHE:-}" ]]; then
         "$RVF_TEST_DIR/straight/repos" "$RVF_TEST_REPOS_CACHE" \
         "$RVF_TEST_DIR/straight/versions/default.el"
 fi
-if [[ ! -d "$RVF_TEST_DIR/straight/repos/straight.el/.git" ]]; then
-    git clone --quiet https://github.com/radian-software/straight.el.git "$RVF_TEST_DIR/straight/repos/straight.el"
-fi
-git -C "$RVF_TEST_DIR/straight/repos/straight.el" checkout --quiet "$pin"
 if [[ "$mode" != unit ]]; then
     export RVF_TEST_JUPYTER="$(command -v jupyter)"
     export RVF_TEST_BASE_PYTHON="$(python -c 'import sys; print(sys.executable)')"

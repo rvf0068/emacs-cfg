@@ -2,14 +2,14 @@
 # name: TikZ figure
 # key: tikz
 # --
-#+name: ${1:graph}
-#+header: :file (if (and (boundp 'org-export-current-backend) (org-export-derived-backend-p org-export-current-backend 'latex)) "$1.tikz" "$1.png")
+#+name: `(setq-local rvf/org-tikz-snippet-name (rvf/org-read-tikz-name))`
+#+header: :file (if (and (boundp 'org-export-current-backend) (org-export-derived-backend-p org-export-current-backend 'latex)) "`rvf/org-tikz-snippet-name`.tikz" "`rvf/org-tikz-snippet-name`.png")
 #+header: :headers '("\\\\usepackage{tikz}") :exports results :results file link replace :cache no
 #+begin_src latex
 $0
 #+end_src
 
-#+attr_html: :width 400 :alt $1 :align center
+#+attr_html: :width 400 :alt `rvf/org-tikz-snippet-name` :align center
 #+caption: ${2:Figure}
-#+name: fig:$1
-#+results: $1
+#+name: fig:`rvf/org-tikz-snippet-name`
+#+results: `rvf/org-tikz-snippet-name`

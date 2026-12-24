@@ -23,6 +23,7 @@
 ;;; Code:
 
 (require 'generic)
+(require 'subr-x)
 
 ;;;###autoload
 (define-generic-mode 'chord-mode
@@ -132,53 +133,60 @@ no-op.  Operate on the accessible part of the buffer in one pass."
   (interactive)
   (chord-up -1))
 
+(defun chord--export (format suffix)
+  "Export the saved file using chordpack FORMAT to a file with SUFFIX."
+  (let* ((input (or buffer-file-name
+                    (user-error "Save the ChordPro buffer before exporting")))
+         (output (concat (file-name-sans-extension input) suffix))
+         (existing (or (file-exists-p output) (file-symlink-p output)))
+         (visited (get-file-buffer output)))
+    (when (buffer-modified-p)
+      (user-error "Save the ChordPro buffer before exporting"))
+    (when (and visited (buffer-modified-p visited))
+      (user-error "Save or close the modified output buffer before exporting"))
+    (when (and existing
+               (not (yes-or-no-p (format "Overwrite %s? " output))))
+      (user-error "Export cancelled"))
+    (let ((temporary (make-temp-file
+                      (expand-file-name ".chord-export-"
+                                        (file-name-directory output))))
+          (stderr (make-temp-file "chordpack-stderr-")))
+      (unwind-protect
+          (with-temp-buffer
+            (let ((status (process-file "chordpack" nil (list t stderr)
+                                        nil format input)))
+              (unless (and (integerp status) (zerop status))
+                (error "chordpack %s failed (%s): %s" format status
+                       (with-temp-buffer
+                         (insert-file-contents stderr)
+                         (string-trim (buffer-string))))))
+            (write-region (point-min) (point-max) temporary nil 'silent)
+            (rename-file temporary output existing))
+        (when (file-exists-p temporary) (delete-file temporary))
+        (when (file-exists-p stderr) (delete-file stderr))))
+    (when visited
+      (with-current-buffer visited (revert-buffer t t)))
+    (find-file output)))
+
 (defun chord-create-ascii ()
-  "Creates ascii chords"
+  "Export chords as ASCII."
   (interactive)
-  (let* ((input-file (buffer-file-name))
-         (chord-new-txt-file (concat (file-name-sans-extension input-file) ".txt")))
-    (shell-command
-     (concat "chordpack ascii "
-             (shell-quote-argument input-file)
-             " > "
-             (shell-quote-argument chord-new-txt-file)))
-    (find-file chord-new-txt-file)))
+  (chord--export "ascii" ".txt"))
 
 (defun chord-create-latex ()
-  "Creates LaTeX source of chords"
+  "Export chords as LaTeX."
   (interactive)
-  (let* ((input-file (buffer-file-name))
-         (chord-new-tex-file (concat (file-name-sans-extension input-file) ".tex")))
-    (shell-command
-     (concat "chordpack tex "
-             (shell-quote-argument input-file)
-             " > "
-             (shell-quote-argument chord-new-tex-file)))
-    (find-file chord-new-tex-file)))
+  (chord--export "tex" ".tex"))
 
 (defun chord-create-html ()
-  "Creates HTML source of chords"
+  "Export chords as HTML."
   (interactive)
-  (let* ((input-file (buffer-file-name))
-         (chord-new-html-file (concat (file-name-sans-extension input-file) ".html")))
-    (shell-command
-     (concat "chordpack html "
-             (shell-quote-argument input-file)
-             " > "
-             (shell-quote-argument chord-new-html-file)))
-    (find-file chord-new-html-file)))
+  (chord--export "html" ".html"))
 
 (defun chord-create-nochords ()
-  "Creates a text file without chords"
+  "Export lyrics without chords to a separate text file."
   (interactive)
-  (let* ((input-file (buffer-file-name))
-         (chord-new-txtnc-file (concat (file-name-sans-extension input-file) ".txt")))
-    (shell-command
-     (concat "chordpack nochord "
-             (shell-quote-argument input-file)
-             " > "
-             (shell-quote-argument chord-new-txtnc-file)))
-    (find-file chord-new-txtnc-file)))
+  (chord--export "nochord" "-nochords.txt"))
 
 (defun chord-insert-chord ()
   "Inserts a chord with capitalization"

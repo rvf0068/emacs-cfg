@@ -8,19 +8,13 @@
 ;; Set this before bootstrap, and let private settings override it if needed.
 (setq straight-use-package-by-default nil)
 
-;; Bootstrap straight.el package manager
-(defvar bootstrap-version)
-(let ((bootstrap-file
-       (expand-file-name "straight/repos/straight.el/bootstrap.el" user-emacs-directory))
-      (bootstrap-version 7))
-  (unless (file-exists-p bootstrap-file)
-    (with-current-buffer
-	(url-retrieve-synchronously
-	 "https://raw.githubusercontent.com/radian-software/straight.el/develop/install.el"
-	 'silent 'inhibit-cookies)
-      (goto-char (point-max))
-      (eval-print-last-sexp)))
-  (load bootstrap-file nil 'nomessage))
+;; Add our personal lisp directory before bootstrapping straight.el.
+(add-to-list 'load-path (expand-file-name "lisp" user-emacs-directory))
+(require 'bootstrap-straight)
+(rvf/bootstrap-straight)
+(load (expand-file-name "straight/repos/straight.el/bootstrap.el"
+                        user-emacs-directory)
+      nil 'nomessage)
 
 ;; Register Org before loading any Org libraries or tangling the configuration.
 ;; Its revision is recorded in straight/versions/default.el.
@@ -32,9 +26,6 @@
 
 ;; Emacs 29+ includes use-package; straight supplies its :straight keyword.
 (require 'use-package)
-
-;; Add our personal lisp directory to the load-path
-(add-to-list 'load-path (expand-file-name "lisp" user-emacs-directory))
 
 ;; Set custom-file to avoid cluttering this file with M-x customize changes
 (setq custom-file (expand-file-name "custom.el" user-emacs-directory))

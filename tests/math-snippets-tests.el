@@ -71,4 +71,22 @@
                   (should (string-search
                            (concat reference-command exported-label "}") latex)))))))))))
 
+(ert-deftest rvf/tikz-snippet-prompts-for-a-unique-name ()
+  (let ((yas-indent-line 'fixed)
+        (answers '("" "OLD" "new-name")))
+    (yas-load-directory (expand-file-name "snippets" user-emacs-directory))
+    (with-temp-buffer
+      (org-mode)
+      (yas-minor-mode 1)
+      (insert "#+name: old\n#+begin_src text\nx\n#+end_src\n\ntikz")
+      (cl-letf (((symbol-function 'read-string)
+                 (lambda (&rest _) (pop answers))))
+        (should (yas-expand)))
+      (should-not answers)
+      (should (string-search "#+name: new-name" (buffer-string)))
+      (should (string-search "#+name: fig:new-name" (buffer-string)))
+      (should (string-search "\"new-name.tikz\"" (buffer-string)))
+      (should-not (string-search "rvf/org-tikz-snippet-name"
+                                 (buffer-string))))))
+
 ;;; math-snippets-tests.el ends here

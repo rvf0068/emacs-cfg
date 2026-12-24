@@ -113,6 +113,32 @@
         (should (string-match-p (regexp-quote fragment) latex)))
       (should-not (string-match-p (regexp-quote "\\ref{eq:b}") latex)))))
 
+(ert-deftest rvf/cross-refs-equation-filter-preserves-literal-latex ()
+  (rvf/test-cross-refs-buffer
+      (concat "#+name: eq:b\n\\begin{equation}\nx=y\n\\end{equation}\n\n"
+              "See [[eq:b]].\n\n"
+              "#+begin_export latex\n\\ref{eq:b}\n#+end_export\n\n"
+              "#+begin_src latex\n\\ref{eq:b}\n#+end_src\n")
+    (let ((org-latex-prefer-user-labels t)
+          (org-export-use-babel nil))
+      (let ((latex (org-export-as 'latex nil nil t)))
+        (should (string-search "\\eqref{eq:b}" latex))
+        (should (= 2 (cl-loop with start = 0
+                              while (string-match (regexp-quote "\\ref{eq:b}")
+                                                  latex start)
+                              do (setq start (match-end 0))
+                              count t)))))))
+
+(ert-deftest rvf/tikz-name-must-be-safe-and-unique ()
+  (rvf/test-cross-refs-buffer
+      (concat "#+name: graph\n#+begin_src text\nx\n#+end_src\n\n"
+              "#+name: fig:other\nA figure.\n\n")
+    (let ((answers '("" "../unsafe" "GRAPH" "other" "safe-name")))
+      (cl-letf (((symbol-function 'read-string)
+                 (lambda (&rest _) (pop answers))))
+        (should (equal (rvf/org-read-tikz-name) "safe-name"))
+        (should-not answers)))))
+
 
 (ert-deftest rvf/cross-refs-name-versus-label-navigation-and-export ()
   ;; Compare the three declaration forms using Org itself, not our collector.

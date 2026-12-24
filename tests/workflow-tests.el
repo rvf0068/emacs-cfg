@@ -148,10 +148,9 @@
             (yas-minor-mode 1)
             (insert "#+latex_header: \\usepackage{tikz}\n\n")
             (insert "tikz")
-            (should (yas-expand))
-            (delete-char 5)
-            (insert "triangle")
-            (yas-next-field-or-maybe-expand)
+            (cl-letf (((symbol-function 'read-string)
+                       (lambda (&rest _) "triangle")))
+              (should (yas-expand)))
             (delete-char 6)
             (insert "A triangle")
             (yas-next-field-or-maybe-expand)
@@ -193,6 +192,39 @@
                 (should (equal (buffer-substring-no-properties 1 9)
                                (unibyte-string 137 80 78 71 13 10 26 10)))))))
       (delete-directory directory t))))
+
+(ert-deftest rvf/workflow-jupyter-compat-diagnostics ()
+  (require 'jupyter-rest-api)
+  (let (warnings)
+    (cl-letf (((symbol-function 'display-warning)
+               (lambda (_type message &rest _) (push message warnings))))
+      (should-not
+       (my-jupyter-api-http-request--ignore-login-error-a
+        (lambda (&rest _) (signal 'jupyter-api-http-error '(404 "Not found")))
+        "http://example.invalid" "login" "GET"))
+      (should warnings)
+      (should-error
+       (my-jupyter-api-http-request--ignore-login-error-a
+        (lambda (&rest _) (signal 'jupyter-api-http-error '(401 "Unauthorized")))
+        "http://example.invalid" "login" "GET")
+       :type 'jupyter-api-http-error)
+      (should-error
+       (my-jupyter-api-http-request--ignore-login-error-a
+        (lambda (&rest _) (signal 'jupyter-api-http-error '(404 "Not found")))
+        "http://example.invalid" "api" "GET")
+       :type 'jupyter-api-http-error)
+      (setq warnings nil)
+      (should-not
+       (my-safe-jupyter-org-completion-at-point
+        (lambda () (error "completion failed"))))
+      (should (string-match-p "completion failed" (car warnings)))
+      (with-temp-buffer
+        (org-mode)
+        (setq warnings nil)
+        (should-not
+         (my-safe-jupyter-org-set-src-block-cache
+          (lambda () (error "cache failed"))))
+        (should (string-match-p "cache failed" (car warnings)))))))
 
 (ert-deftest rvf/workflow-latex-sample-documents ()
   (require 'ox-html)
@@ -241,6 +273,51 @@
                                  0))))
                 (with-current-buffer buffer (set-buffer-modified-p nil))
                 (kill-buffer buffer)))))
+      (delete-directory directory t))))
+
+(ert-deftest rvf/workflow-latex-workflow-document-pdf ()
+  (require 'ox-latex)
+  (let* ((directory (make-temp-file "rvf-workflow-document-" t))
+         (source (expand-file-name "samples/workflow-test.org"
+                                   user-emacs-directory))
+         (file (expand-file-name "workflow-test.org" directory))
+         (org-confirm-babel-evaluate nil)
+         (org-export-use-babel nil)
+         buffer)
+    (unwind-protect
+        (progn
+          (copy-file source file)
+          (with-temp-buffer
+            (insert-file-contents file)
+            (goto-char (point-min))
+            (while (re-search-forward "^#\\+begin_src jupyter-python\\b" nil t)
+              (replace-match "#+begin_src jupyter-python :kernel rvf-regression" t t))
+            (write-region (point-min) (point-max) file nil 'silent))
+          (setq buffer (find-file-noselect file))
+          (with-current-buffer buffer
+            (when (bound-and-true-p org-latex-preview-mode)
+              (org-latex-preview-mode -1))
+            (let (blocks)
+              (goto-char (point-min))
+              (while (re-search-forward "^#\\+begin_src jupyter-python\\b" nil t)
+                (push (copy-marker (match-beginning 0)) blocks))
+              (should (= (length blocks) 3))
+              (dolist (block (nreverse blocks))
+                (goto-char block)
+                (should (equal (cdr (assq :kernel
+                                          (nth 2 (org-babel-get-src-block-info))))
+                               "rvf-regression"))
+                (org-babel-execute-src-block)
+                (set-marker block nil)))
+            (let ((pdf (org-latex-export-to-pdf)))
+              (should (file-regular-p pdf))
+              (should (> (file-attribute-size (file-attributes pdf)) 0))
+              (with-temp-buffer
+                (insert-file-contents (expand-file-name "workflow-test.tex" directory))
+                (should (search-forward "\\includegraphics" nil t))))))
+      (when (buffer-live-p buffer)
+        (with-current-buffer buffer (set-buffer-modified-p nil))
+        (kill-buffer buffer))
       (delete-directory directory t))))
 
 

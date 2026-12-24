@@ -14,9 +14,19 @@ RUN apt-get update \
        aspell-en ripgrep \
     && rm -rf /var/lib/apt/lists/*
 
+ARG PYTHON_DEPENDENCIES=locked
+COPY python-requirements.txt /tmp/python-requirements.txt
 RUN python3 -m venv /opt/workflow-venv \
-    && /opt/workflow-venv/bin/python -m pip install --no-cache-dir \
-       jupyter-core jupyter-client ipykernel matplotlib numpy networkx
+    && if [ "$PYTHON_DEPENDENCIES" = locked ]; then \
+         /opt/workflow-venv/bin/python -m pip install --no-cache-dir \
+           -r /tmp/python-requirements.txt; \
+       elif [ "$PYTHON_DEPENDENCIES" = latest ]; then \
+         /opt/workflow-venv/bin/python -m pip install --no-cache-dir \
+           jupyter-core jupyter-client ipykernel matplotlib numpy networkx; \
+       else \
+         echo "Unknown PYTHON_DEPENDENCIES: $PYTHON_DEPENDENCIES" >&2; exit 1; \
+       fi \
+    && rm /tmp/python-requirements.txt
 ENV PATH="/opt/workflow-venv/bin:${PATH}"
 ENV RVF_EPDFINFO=/usr/bin/epdfinfo
 

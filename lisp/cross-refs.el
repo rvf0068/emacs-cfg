@@ -14,18 +14,20 @@
 ;;   Org-mode auto-generates \label{} from #+name: during export
 ;;   An export filter converts \ref{eq:*} to \eqref{eq:*} in LaTeX output
 
-;; Export filter to convert \ref{eq:*} to \eqref{eq:*} in LaTeX
+;; Convert exported equation links without changing literal LaTeX.
 (with-eval-after-load 'ox-latex
   (defun my/org-latex-filter-eqref (text backend info)
-    "Convert \\ref{eq:...} to \\eqref{eq:...} in LaTeX export."
+    "Convert an exported equation link TEXT to \\eqref for BACKEND.
+INFO is the Org export state."
     (when (org-export-derived-backend-p backend 'latex)
       (replace-regexp-in-string
-       "\\\\ref{\\(eq:[^}]+\\)}"
+       "\\`\\\\ref{\\(eq:[^}]+\\)}\\'"
        "\\\\eqref{\\1}"
        text)))
 
-  (add-to-list 'org-export-filter-final-output-functions
-               #'my/org-latex-filter-eqref))
+  (remove-hook 'org-export-filter-final-output-functions
+               #'my/org-latex-filter-eqref)
+  (add-hook 'org-export-filter-link-functions #'my/org-latex-filter-eqref))
 
 (defvar my/org-smart-ref-map
   '(("theorem" . "thm:")
@@ -186,6 +188,28 @@ even when narrowed, and preserve the existing case-insensitive check."
             t)
            (t nil))))
     new-label))
+
+(defvar-local rvf/org-tikz-snippet-name nil
+  "Name chosen for the current TikZ snippet expansion.")
+
+(defun rvf/org-read-tikz-name ()
+  "Prompt for a filename-safe TikZ name not already used in this document."
+  (let ((existing (mapcar (lambda (entry) (downcase (car entry)))
+                          (my/org-ref-labels)))
+        name)
+    (while
+        (progn
+          (setq name (read-string "TikZ figure name: "))
+          (cond
+           ((not (string-match-p "\\`[A-Za-z0-9][A-Za-z0-9_-]*\\'" name))
+            (message "Use a nonempty name containing only letters, digits, - and _.")
+            t)
+           ((or (member (downcase name) existing)
+                (member (downcase (concat "fig:" name)) existing))
+            (message "A block or figure named %s already exists." name)
+            t)
+           (t nil))))
+    name))
 
 (provide 'cross-refs)
 

@@ -16,36 +16,51 @@
 
 (advice-add 'jupyter-get-client :override #'rvf/jupyter-get-client-compat)
 
-;; Issue #500 is still open. Preserve the established login behavior;
-;; real local-kernel tests do not cover remote/server authentication.
+;; Issue #500 concerns a missing login endpoint on unauthenticated servers.
 ;; https://github.com/emacs-jupyter/jupyter/issues/500#issuecomment-2323985951
 (defun my-jupyter-api-http-request--ignore-login-error-a
     (func url endpoint method &rest data)
   (if (equal endpoint "login")
-      (condition-case nil
+      (condition-case err
           (apply func url endpoint method data)
-        (jupyter-api-http-error nil))
+        (jupyter-api-http-error
+         (if (and (eq (car err) 'jupyter-api-http-error)
+                  (equal (cadr err) 404))
+             (progn
+               (display-warning 'jupyter-compat
+                                "Jupyter login endpoint returned 404; continuing without it."
+                                :warning)
+               nil)
+           (signal (car err) (cdr err)))))
     (apply func url endpoint method data)))
 
 (with-eval-after-load 'jupyter-rest-api
   (advice-add 'jupyter-api-http-request :around
               #'my-jupyter-api-http-request--ignore-login-error-a))
 
-;; Preserve the Corfu/incomplete-block compatibility behavior. These
-;; guards affect only completion and the source-block cache, not kernel
-;; execution. Revisit the broad catches with a dedicated completion test.
+;; Preserve completion fallback while reporting errors instead of hiding them.
 (defun my-safe-jupyter-org-completion-at-point (orig-fun &rest args)
-  "Catch and suppress errors in Jupyter's Org completion function."
-  (condition-case nil
+  "Report errors in Jupyter's Org completion function and return nil."
+  (condition-case err
       (apply orig-fun args)
-    (error nil)))
+    (error
+     (display-warning 'jupyter-compat
+                      (format "Jupyter completion failed: %s"
+                              (error-message-string err))
+                      :warning)
+     nil)))
 
 (defun my-safe-jupyter-org-set-src-block-cache (orig-fun &rest args)
-  "Run ORIG-FUN only in Org, catching incomplete-block errors."
+  "Run ORIG-FUN only in Org, reporting source-block cache errors."
   (when (derived-mode-p 'org-mode)
-    (condition-case nil
+    (condition-case err
         (apply orig-fun args)
-      (error nil))))
+      (error
+       (display-warning 'jupyter-compat
+                        (format "Jupyter source-block cache failed: %s"
+                                (error-message-string err))
+                        :warning)
+       nil))))
 
 (with-eval-after-load 'jupyter-org-client
   (advice-add 'jupyter-org-completion-at-point :around

@@ -18,7 +18,9 @@ YASnippet is enabled globally. In an Org buffer, type a key and use
 =TAB= to expand it; move through fields with =TAB=. The mathematical
 snippets can also be inserted with the indicated =F6= bindings. They
 prompt for a unique label and insert a single =#+name:=; existing
-documents using =#+label:= remain supported.
+documents using =#+label:= remain discoverable and exportable.  Org's
+strict internal-link navigation does not resolve a label-only declaration;
+add a matching =#+name:= when strict navigation is needed.
 
 | Key    | Binding | Inserts                              |
 |--------+---------+--------------------------------------|
@@ -55,11 +57,13 @@ available after Emacs exits.
 
 ** TikZ figures
 
-Expand =tikz=, enter a unique, filename-safe figure name and a caption,
+Expand =tikz=, supply a figure name when prompted, and enter a caption,
 then insert the complete TikZ code, including =\begin{tikzpicture}=
 and =\end{tikzpicture}=. The snippet uses the name for its Babel block
 and generated files, and =fig:NAME= for the figure; refer to the
-latter with =[[fig:NAME]]=.
+latter with =[[fig:NAME]]=. No name is suggested. Names must start
+with a letter or digit and contain only letters, digits, hyphens and
+underscores; existing block and figure names are rejected.
 
 Put =#+latex_header: \usepackage{tikz}= in the document preamble.
 The source block also supplies TikZ to Babel's image renderer. Add any
@@ -67,9 +71,11 @@ additional TikZ libraries or packages required by the figure to both
 the document preamble and the block's Babel headers as appropriate.
 LaTeX and Beamer exports generate and input =NAME.tikz=, preserving
 the code; HTML export and ordinary interactive evaluation generate
-=NAME.png=. These files are written beside the document, so use distinct
-names and retain or regenerate the appropriate file when sharing the
-export. Other backends use PNG.
+=NAME.png=. These files are written beside the document and overwritten
+without prompting on regeneration. The name check covers the current
+document, not files or other documents in the directory: choose names
+that will not overwrite unrelated files. Retain or regenerate the
+appropriate file when sharing the export. Other backends use PNG.
 
 The document does not require the configuration's =by-backend= macro,
 but does require Org Babel's LaTeX backend, a TeX installation with
@@ -102,6 +108,10 @@ when the notes directory is unavailable. Mount or create the configured director
 Emacs. Bibliography paths are not created or rewritten; files must exist
 before you use them for citation searches.
 
+Keep independent backups of private settings, notes and bibliography in
+addition to any synchronization; synchronization can propagate deletions
+and conflicting edits. Verify that backups can be restored.
+
 * Package management
 
 =early-init.el= disables automatic package.el activation before startup.
@@ -112,6 +122,8 @@ recipe; built-in or already registered packages need no second installation.
 Private settings in =personal.org= can still declare their own packages.
 
 The lockfile =straight/versions/default.el= records the intended revisions.
+On a fresh installation the bootstrap clones straight.el and checks out its
+recorded revision before loading it; it does not evaluate a moving installer.
 For an existing installation, use =M-x straight-thaw-versions= when you
 deliberately want to restore the recorded revisions, after checking for local
 changes in package repositories. Use =M-x straight-freeze-versions= after an
@@ -491,6 +503,12 @@ If the optional setting is nil, the existing upstream
 An absolute CLI path is intended for local Jupyter; remote usage may
 require a host-specific executable configuration.
 
+For the upstream missing-login-endpoint workaround, a login HTTP 404
+produces a warning and continues; other HTTP errors are reported.
+Completion and source-block cache failures also produce warnings before
+falling back. Remote server authentication is not exercised by the local
+kernel integration tests.
+
 *** Optional default kernel
 
 If most Jupyter Python blocks use the monorepo, register the named kernel
@@ -537,8 +555,10 @@ Output uses sharp spellings, as before. Unrecognized notation is left
 alone; double accidentals, alternate note-name systems and key directives
 are not transposed.
 
-The existing =chordpack= export commands and their keybindings remain
-unchanged and require that external program.
+The existing =chordpack= export commands and their keybindings require that
+external program. Save the source before exporting. ASCII output uses
+=NAME.txt=; lyrics without chords use =NAME-nochords.txt=. Existing outputs
+require confirmation, and a failed command leaves them unchanged.
 
 * Startup performance measurements
 
@@ -704,23 +724,33 @@ uv run make -C ~/emacsen/math-emacs test \
 
 Use [[file:samples/workflow-test.org][the interactive test document]] for manual preview editing and
 PDF export checks on your usual Emacs version. Automated tests now cover
-native LaTeX preview regeneration after editing and a Beamer setupfile;
+native LaTeX preview regeneration after editing, a Beamer setupfile, and
+PDF export of the workflow document with its real Jupyter-generated image;
 interactive completion, live side-by-side previews and PDF export still need
 manual checks.
 
 ** CI dependency image
 
-GitHub Actions runs the full suite on pull requests, pushes to =main= and
-manual dispatches. The job uses the Ubuntu 24.04 image defined in
+GitHub Actions runs the full suite on pull requests, pushes to =main=,
+monthly schedules and manual dispatches. The job uses the Ubuntu 24.04 image defined in
 =.github/ci/Dockerfile=, with graphical Emacs, the previously validated TeX
 dependency closure, native module dependencies and a Python kernel environment.
+The Python packages and their transitive dependencies are pinned in
+=.github/ci/python-requirements.txt= to the last successful image build.
+The Ubuntu base image and system packages are not pinned, so this is not a
+fully reproducible system image.
 The image is built only on a cache miss and stored as a compressed Docker
 image archive in GitHub Actions cache. The exact cache key includes the
-Dockerfile hash, runner OS/architecture and UTC calendar month so changes
+Dockerfile and Python requirements hashes, runner OS/architecture and UTC calendar month so changes
 and periodic refreshes rebuild dependencies. A first run after merging or
 cache eviction may take longer; PR caches cannot populate the main branch
 cache. No container registry, external credentials or package publication
 are required. GitHub may evict caches; no cache is required for correctness.
+
+A separate monthly job builds with the latest Python dependencies and runs
+the same full regression, without changing the baseline. It can also be
+started with =check_python_updates= in a manual workflow dispatch. Review
+its results before deliberately updating the pinned requirements.
 
 The regression still runs =make doctor=, the missing-executable diagnostic,
 and every test in =make test=. The container mounts the checkout read-only
@@ -754,6 +784,8 @@ repository is cloned into the fresh temporary test home and checked out at
 its exact recorded commit, with the original public upstream URL restored.
 Missing, unpinned, unsuitable or unusable entries are cloned normally by
 straight. Compiled packages and generated working-tree files are not cached.
+The test runner always bootstraps straight.el itself from a fresh clone
+before restoring the other cached repositories.
 
 The source cache is independent of the Docker image and opt-in through the
 CI runner's =RVF_TEST_REPOS_CACHE= directory. Normal local testing remains

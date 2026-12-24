@@ -3,10 +3,16 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: '23 5 1 * *'
   workflow_dispatch:
     inputs:
       benchmark_startup:
         description: 'Also run the isolated warm startup benchmark'
+        type: boolean
+        default: false
+      check_python_updates:
+        description: 'Also test the latest Python dependencies'
         type: boolean
         default: false
 permissions:
@@ -14,7 +20,7 @@ permissions:
 # A new commit makes an older PR run obsolete. Feature branches are tested
 # by pull_request, so pushes to them do not start a duplicate workflow.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'schedule' && 'schedule' || github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
   regression:
@@ -32,7 +38,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/emacs-regression-image.tar.gz
-          key: emacs-regression-image-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.month }}-${{ hashFiles('.github/ci/Dockerfile') }}
+          key: emacs-regression-image-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.month }}-${{ hashFiles('.github/ci/Dockerfile', '.github/ci/python-requirements.txt') }}
       - name: Load or build the dependency image
         shell: bash
         run: |
@@ -63,7 +69,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/straight-source-cache
-          key: straight-sources-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.month }}-${{ steps.package-recipes.outputs.digest }}-${{ hashFiles('straight/versions/default.el', 'init.el', 'early-init.el', 'tests/test-package-recipes.el', 'tests/straight-source-cache.py') }}
+          key: straight-sources-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.month }}-${{ steps.package-recipes.outputs.digest }}-${{ hashFiles('straight/versions/default.el', 'init.el', 'early-init.el', 'lisp/bootstrap-straight.el', 'tests/test-package-recipes.el', 'tests/straight-source-cache.py') }}
       - name: Prepare source cache directory
         shell: bash
         run: |
@@ -102,3 +108,18 @@ jobs:
             --mount "type=bind,source=$RUNNER_TEMP/straight-source-cache,target=/ci-source-cache" \
             --env RVF_TEST_REPOS_CACHE=/ci-source-cache \
             emacs-regression:ci make benchmark-startup EMACS=emacs UV_PROJECT=
+  python-dependency-drift:
+    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.check_python_updates) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build with latest Python dependencies
+        run: docker build --pull --build-arg PYTHON_DEPENDENCIES=latest --tag emacs-regression:drift .github/ci
+      - name: Run full regression
+        run: |
+          docker run --rm --init \
+            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/workspace,readonly" \
+            emacs-regression:drift make test EMACS=emacs UV_PROJECT=
